@@ -1,0 +1,58 @@
+{
+  "$comment": "Architectural boundary rules enforced by scripts/graph-check.mjs (npm run graph:check).",
+  "layers": {
+    "core": ["src/core/"],
+    "domain": ["src/domain/"],
+    "data": ["src/data/"],
+    "adapters": ["src/adapters/"],
+    "motion": ["src/motion/"],
+    "ui": ["src/ui/"],
+    "entry": ["src/main.tsx"]
+  },
+  "allowedImports": {
+    "core": ["core"],
+    "domain": ["core", "domain"],
+    "data": ["core", "domain"],
+    "adapters": ["core", "domain"],
+    "motion": [],
+    "ui": ["ui", "domain", "core", "motion", "data", "adapters"],
+    "entry": ["ui"]
+  },
+  "forbiddenImports": [
+    {
+      "id": "UI_NO_EF_COMPUTE",
+      "from": "src/ui/",
+      "to": ["src/core/formulas.ts", "src/core/validation.ts"],
+      "message": "UI ห้ามคำนวณการปล่อย/ตรวจค่าเอง — ต้องเรียกผ่าน src/domain/"
+    },
+    {
+      "id": "UI_EF_TYPES_ONLY",
+      "from": "src/ui/",
+      "to": ["src/core/ef.ts"],
+      "allowTypeOnly": true,
+      "message": "UI ใช้ได้เฉพาะ type จาก core/ef.ts — ห้าม resolve EF เอง"
+    },
+    {
+      "id": "FEATURES_VIA_STORE",
+      "from": "src/ui/features/",
+      "to": ["src/data/", "src/adapters/"],
+      "message": "หน้าจอต้องอ่าน/เขียนข้อมูลผ่าน src/ui/state (store) เท่านั้น"
+    }
+  ],
+  "forbiddenPatterns": [
+    {
+      "id": "UI_NO_PLANT_FILTER",
+      "files": "src/ui/",
+      "pattern": "\\.plant_id\\s*(===|!==|==)",
+      "message": "การกรองตามโรงงานต้องอยู่ใน src/domain/ (plants/scope.ts หรือ service) เพื่อกันข้อมูลรั่วข้ามโรงงาน"
+    }
+  ],
+  "relationInference": [
+    { "toPrefix": "src/domain/migrations/", "relation": "MIGRATES_SCHEMA" },
+    { "toExact": "src/domain/plants/scope.ts", "relation": "SCOPED_BY_PLANT" },
+    { "toPrefix": "src/domain/reports/", "relation": "EXPORTS_REPORT" },
+    { "toExact": "src/core/formulas.ts", "relation": "CALCULATES_WITH", "valueImportOnly": true },
+    { "toExact": "src/core/ef.ts", "relation": "CALCULATES_WITH", "valueImportOnly": true }
+  ],
+  "noCycles": true
+}

@@ -1,0 +1,694 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "src/adapters/localStore.ts",
+      "type": "adapter",
+      "layer": "adapters",
+      "label": "localStore",
+      "description": "Persistence local-first (localStorage) พร้อม schemaVersion และ export backup JSON"
+    },
+    {
+      "id": "src/core/ef.ts",
+      "type": "formula",
+      "layer": "core",
+      "label": "ef",
+      "description": "EF version + resolver → EfSnapshot ที่ freeze ไว้ในแต่ละ record (ไม่เปลี่ยนย้อนหลัง)"
+    },
+    {
+      "id": "src/core/formulas.ts",
+      "type": "formula",
+      "layer": "core",
+      "label": "formulas",
+      "description": "สูตร CFO: E = ปริมาณ × ตัวแปลงหน่วย × EF, เป้าหมายเชิงเส้น, % เปลี่ยนแปลง"
+    },
+    {
+      "id": "src/core/period.ts",
+      "type": "formula",
+      "layer": "core",
+      "label": "period",
+      "description": "งวดรายงาน YYYY-MM, เดือนในปี, ชื่อเดือนไทย, เดือนที่ผ่านไป"
+    },
+    {
+      "id": "src/core/units.ts",
+      "type": "formula",
+      "layer": "core",
+      "label": "units",
+      "description": "แปลงหน่วยด้วย factor ชัดเจน (kWh/MWh, kg/t, L/m3, kgCO2e/tCO2e) ห้ามข้ามมิติ"
+    },
+    {
+      "id": "src/core/validation.ts",
+      "type": "formula",
+      "layer": "core",
+      "label": "validation",
+      "description": "ตรวจค่าติดลบ/ศูนย์ และ spike ±20% เทียบ baseline 3 เดือนก่อนหน้า"
+    },
+    {
+      "id": "src/data/seed.ts",
+      "type": "adapter",
+      "layer": "data",
+      "label": "seed",
+      "description": "ข้อมูลตัวอย่าง: 2 โรงงาน, 7 กิจกรรม, EF ตัวอย่าง 2 ฉบับ, ปี 2025–2026 พร้อม gap/spike จำลอง"
+    },
+    {
+      "id": "src/domain/activities/service.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "service",
+      "description": "สร้าง activity (คำนวณ + snapshot EF + anomaly), แนบหลักฐาน, ยืนยัน — คืน audit entries ทุกครั้ง"
+    },
+    {
+      "id": "src/domain/activities/types.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "types",
+      "description": "ActivityType / ActivityRecord (plant_id, reporting_period, ef_version_id, snapshot)"
+    },
+    {
+      "id": "src/domain/audit/log.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "log",
+      "description": "Audit log append-only (frozen entries) + query trail ตาม entity"
+    },
+    {
+      "id": "src/domain/audit/readiness.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "readiness",
+      "description": "ความพร้อม audit: ขาดหลักฐาน, รอยืนยัน, ผิดปกติ, % แนบหลักฐาน"
+    },
+    {
+      "id": "src/domain/plants/scope.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "scope",
+      "description": "จุดเดียวที่กรองข้อมูลตามโรงงาน / Group roll-up — plant ไม่รู้จัก = error"
+    },
+    {
+      "id": "src/domain/plants/types.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "types",
+      "description": "Plant, PlantTarget, PlantScope (plant | group)"
+    },
+    {
+      "id": "src/domain/reports/summary.ts",
+      "type": "domain_service",
+      "layer": "domain",
+      "label": "summary",
+      "description": "สร้าง PlantSummary: YTD, เทียบ like-for-like, เป้า, รายเดือน Scope 1-2-3, gap, top sources"
+    },
+    {
+      "id": "src/main.tsx",
+      "type": "component",
+      "layer": "entry",
+      "label": "main",
+      "description": "Entry point: โหลดฟอนต์ + tokens, mount store + หน้าสรุป"
+    },
+    {
+      "id": "src/motion/springs.ts",
+      "type": "component",
+      "layer": "motion",
+      "label": "springs",
+      "description": "Spring preset (380/32/0.9), FAST/MID และ reduced-motion fallback"
+    },
+    {
+      "id": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "QuickEntryPanel",
+      "description": "กรอกบิล/มิเตอร์รายเดือนแบบตาราง เรียงรายการที่ขาดก่อน ตรวจค่าแบบสด Enter ไปช่องถัดไป"
+    },
+    {
+      "id": "src/ui/features/plant-summary/ContextBar.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "ContextBar",
+      "description": "แถบบน: เลือกโรงงาน/Group, ปี, badge EF ที่ล็อก, ปุ่มเพิ่มข้อมูล/นำเข้า/รายงาน"
+    },
+    {
+      "id": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "MonthlyScopeChart",
+      "description": "กราฟแท่งซ้อน ม.ค.–ธ.ค. แยก Scope, hatch เดือนขาด, scrub/pin readout, มุมมองตาราง"
+    },
+    {
+      "id": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "type": "screen",
+      "layer": "ui",
+      "label": "PlantSummaryScreen",
+      "description": "หน้าสรุป CFO: ประกอบ band 38/62, spec strip, ตารางแหล่งปล่อย, inspector, quick entry"
+    },
+    {
+      "id": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "SourceInspector",
+      "description": "Slide-over: สูตร, แหล่ง EF, รายการรายเดือน, แนบหลักฐาน/ยืนยัน, audit trail"
+    },
+    {
+      "id": "src/ui/features/plant-summary/TopSourcesTable.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "TopSourcesTable",
+      "description": "ตารางแหล่งปล่อยเรียงตาม tCO2e พร้อม Scope, ปริมาณ, สัดส่วน, สถานะ audit"
+    },
+    {
+      "id": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "YtdPanel",
+      "description": "แผงซ้าย: YTD t/kg, แยก Scope, เทียบปีก่อน, progress เป้าหมาย + pace marker"
+    },
+    {
+      "id": "src/ui/primitives/primitives.tsx",
+      "type": "component",
+      "layer": "ui",
+      "label": "primitives",
+      "description": "StatusPill, SpecStrip/SpecCell, SlideOver, Segmented, Swatch"
+    },
+    {
+      "id": "src/ui/state/AppStore.tsx",
+      "type": "store",
+      "layer": "ui",
+      "label": "AppStore",
+      "description": "Store ผู้ใช้เดียว: ถือ records/audit/targets, เรียก domain services, persist ผ่าน adapter"
+    },
+    {
+      "id": "src/ui/tokens/format.ts",
+      "type": "component",
+      "layer": "ui",
+      "label": "format",
+      "description": "รูปแบบแสดงผลตัวเลข/หน่วย/Scope (th-TH) — ไม่มีการคำนวณ"
+    }
+  ],
+  "edges": [
+    {
+      "from": "src/adapters/localStore.ts",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/adapters/localStore.ts",
+      "to": "src/domain/audit/log.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/adapters/localStore.ts",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/core/ef.ts",
+      "to": "src/core/units.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/core/formulas.ts",
+      "to": "src/core/ef.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/core/formulas.ts",
+      "to": "src/core/units.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/data/seed.ts",
+      "to": "src/core/ef.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/data/seed.ts",
+      "to": "src/core/period.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/data/seed.ts",
+      "to": "src/domain/activities/service.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/data/seed.ts",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/data/seed.ts",
+      "to": "src/domain/audit/log.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/data/seed.ts",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/core/ef.ts",
+      "relation": "CALCULATES_WITH",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/core/formulas.ts",
+      "relation": "CALCULATES_WITH",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/core/period.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/core/units.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/core/validation.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/activities/service.ts",
+      "to": "src/domain/audit/log.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/activities/types.ts",
+      "to": "src/core/ef.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/activities/types.ts",
+      "to": "src/core/units.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/audit/readiness.ts",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/plants/scope.ts",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/core/ef.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/core/formulas.ts",
+      "relation": "CALCULATES_WITH",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/core/period.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/core/units.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/domain/audit/readiness.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/domain/plants/scope.ts",
+      "relation": "SCOPED_BY_PLANT",
+      "typeOnly": false
+    },
+    {
+      "from": "src/domain/reports/summary.ts",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/ui/state/AppStore.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "to": "src/core/units.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "to": "src/domain/activities/service.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "to": "src/ui/state/AppStore.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "to": "src/ui/tokens/format.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/ContextBar.tsx",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/ContextBar.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "to": "src/core/ef.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "to": "src/core/period.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "to": "src/domain/reports/summary.ts",
+      "relation": "EXPORTS_REPORT",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "to": "src/motion/springs.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "to": "src/ui/tokens/format.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/core/period.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/domain/audit/log.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/domain/plants/scope.ts",
+      "relation": "SCOPED_BY_PLANT",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/domain/reports/summary.ts",
+      "relation": "EXPORTS_REPORT",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/motion/springs.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/features/data-entry/QuickEntryPanel.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/features/plant-summary/ContextBar.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/features/plant-summary/MonthlyScopeChart.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/features/plant-summary/TopSourcesTable.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/state/AppStore.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/PlantSummaryScreen.tsx",
+      "to": "src/ui/tokens/format.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "to": "src/domain/audit/log.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "to": "src/domain/reports/summary.ts",
+      "relation": "EXPORTS_REPORT",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/SourceInspector.tsx",
+      "to": "src/ui/tokens/format.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/TopSourcesTable.tsx",
+      "to": "src/domain/reports/summary.ts",
+      "relation": "EXPORTS_REPORT",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/TopSourcesTable.tsx",
+      "to": "src/motion/springs.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/TopSourcesTable.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/TopSourcesTable.tsx",
+      "to": "src/ui/tokens/format.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "to": "src/core/period.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "to": "src/domain/reports/summary.ts",
+      "relation": "EXPORTS_REPORT",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "to": "src/motion/springs.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "to": "src/ui/primitives/primitives.tsx",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/features/plant-summary/YtdPanel.tsx",
+      "to": "src/ui/tokens/format.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/primitives/primitives.tsx",
+      "to": "src/motion/springs.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/state/AppStore.tsx",
+      "to": "src/adapters/localStore.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/state/AppStore.tsx",
+      "to": "src/data/seed.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/state/AppStore.tsx",
+      "to": "src/domain/activities/service.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/state/AppStore.tsx",
+      "to": "src/domain/activities/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/state/AppStore.tsx",
+      "to": "src/domain/audit/log.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": false
+    },
+    {
+      "from": "src/ui/state/AppStore.tsx",
+      "to": "src/domain/plants/types.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    },
+    {
+      "from": "src/ui/tokens/format.ts",
+      "to": "src/core/ef.ts",
+      "relation": "DEPENDS_ON",
+      "typeOnly": true
+    }
+  ],
+  "updated": "2026-12-09"
+}

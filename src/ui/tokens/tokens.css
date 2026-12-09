@@ -1,0 +1,113 @@
+/* Precision Industrial Editorial — calm, low-glare tokens */
+:root,
+[data-theme='light'] {
+  --canvas: #f6f5f1;
+  --surface: #efece6;
+  --surface-raised: #fbfaf7;
+  --hairline: #e2dfd7;
+  --hairline-strong: #cfcbc1;
+  --ink: #181a1d;
+  --muted: #5a606a;
+  --faint: #8a8f98;
+  --ok: #1f6e58;
+  --ok-soft: rgba(31, 110, 88, 0.1);
+  --attn: #c85a32;
+  --attn-soft: rgba(200, 90, 50, 0.1);
+  --scope1: #1d6fa5;
+  --scope2: #d08a1e;
+  --scope3: #b04e7a;
+  --focus: #181a1d;
+  --scrim: rgba(24, 26, 29, 0.18);
+  --shadow-drawer: -24px 0 48px -24px rgba(24, 26, 29, 0.25);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --canvas: #141618;
+  --surface: #1b1e22;
+  --surface-raised: #20242a;
+  --hairline: #2a2f36;
+  --hairline-strong: #39404a;
+  --ink: #eceef2;
+  --muted: #9aa2b0;
+  --faint: #6b7380;
+  --ok: #34b38a;
+  --ok-soft: rgba(52, 179, 138, 0.12);
+  --attn: #e07a4f;
+  --attn-soft: rgba(224, 122, 79, 0.13);
+  --scope1: #3f8fc6;
+  --scope2: #c98a2a;
+  --scope3: #c06a95;
+  --focus: #eceef2;
+  --scrim: rgba(0, 0, 0, 0.45);
+  --shadow-drawer: -24px 0 48px -24px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+:root {
+  --font-sans: 'IBM Plex Sans Thai', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --dur-fast: 160ms;
+  --dur-mid: 240ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Every number in the app aligns on its decimal point */
+.num,
+td,
+th,
+input[type='number'],
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

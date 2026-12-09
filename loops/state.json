@@ -1,0 +1,45 @@
+{
+  "project": "CFO Factory WebApp",
+  "scale_stage": "single-user (GHG Officer), multi-plant, local-first",
+  "language": "th",
+  "iteration": 1,
+  "updated": "2026-12-09",
+  "completed_slices": [
+    {
+      "id": "S1",
+      "name": "Foundation + CFO Plant Summary",
+      "scope": [
+        "core: units, EF version/snapshot, formulas, validation (±20% spike), period",
+        "domain: plants/scope (single + group roll-up), activities service, append-only audit, readiness, PlantSummary report",
+        "ui: tokens (light/dark), primitives (SpecStrip, SlideOver, StatusPill, Segmented), Plant Summary screen, Source Inspector, Quick Entry panel",
+        "adapters: localStorage persistence with schemaVersion",
+        "graphify: rules.json + graph-check script + graph.json/dependencies.md; graphify skill installed"
+      ],
+      "checks": { "typecheck": "pass", "tests": "17/17 pass", "build": "pass", "browser": "verified group view, inspector, quick entry save, light/dark", "graph_check": "pass (0 errors)" }
+    }
+  ],
+  "open_audit_findings": [
+    { "id": "A1-01", "severity": "MAJOR", "area": "data", "text": "EF ใน seed เป็นค่าตัวอย่าง ต้องนำเข้าตาราง EF TGO จริงพร้อมเลขอ้างอิงเอกสารก่อนใช้งานจริง" },
+    { "id": "A1-02", "severity": "MAJOR", "area": "persistence", "text": "ข้อมูลอยู่ใน localStorage ของเบราว์เซอร์เดียว — เสี่ยงหายถ้าล้าง cache; exportBackup มีแล้วแต่ยังไม่มีปุ่มใน UI / ยังไม่มี import-restore" },
+    { "id": "A1-03", "severity": "MINOR", "area": "calc", "text": "ใช้ JS number (float64) — ยอดถูกต้องระดับ 1e-9 kg แต่รายงานทางการควรกำหนดกติกาการปัดเศษ (เช่น ปัดตอนแสดงผล 2 ตำแหน่ง tCO2e) ให้ชัด" },
+    { "id": "A1-04", "severity": "MINOR", "area": "audit", "text": "ยังไม่มีการแก้ไข/ยกเลิก (void) record — ต้องทำแบบ reversal entry + reason บังคับ ไม่ลบจริง" },
+    { "id": "A1-05", "severity": "MINOR", "area": "domain", "text": "เป้าหมายตั้งได้เฉพาะใน seed ยังไม่มีหน้าแก้เป้า (ต้องมี audit entry)" },
+    { "id": "A1-06", "severity": "INFO", "area": "ui", "text": "ปุ่ม 'นำเข้า Excel' และ 'รายงาน' ยังเป็น disabled placeholder" }
+  ],
+  "next_recommended_slice": {
+    "id": "S2",
+    "name": "Legacy Excel/CSV Import + Migration Engine (dry-run / backup / rollback)",
+    "why": "เจ้าหน้าที่มีข้อมูลเดิมใน Excel — นำเข้าได้เร็วที่สุดและปิด A1-02 (backup/restore) ไปพร้อมกัน",
+    "includes": [
+      "src/domain/migrations: data migration batch (plant_id, reporting_period, ef_version_id), dryRun → validation report (errors/warnings), snapshot ก่อน apply, rollback ตาม batch_id",
+      "src/adapters: CSV/XLSX parser",
+      "src/ui/features/migrations: column mapper + dry-run diff + ผลตรวจ",
+      "ปุ่ม backup/restore JSON"
+    ]
+  },
+  "backlog": [
+    "S3: CFO report preview + export (Scope 1-2-3, methodology, EF references, readiness)",
+    "S4: EF table management (import TGO EF, publish new version, lock per inventory year)",
+    "S5: Record correction/void with reversal entries + target editor"
+  ]
+}
